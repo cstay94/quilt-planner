@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Quilt">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 :root{--bg:#0b0b0c;--fg:#f2f2f3;--card:#1b1b1e;--mut:#9a9aa2;--ac:#ff4fa0;--bd:#323237;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 
@@ -69,7 +69,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ac)}
 #vimg{display:block;max-width:100%;max-height:52vh;object-fit:contain;transform-origin:0 0}
 #vw input[type=text],#vw textarea{width:100%;box-sizing:border-box}
 #tv{width:100%;display:block;border:1px solid var(--bd);border-radius:8px;background:#fff;margin-bottom:8px}
-html,body{overscroll-behavior:none}main{overflow-x:hidden;overscroll-behavior:contain}
+html,body{overscroll-behavior:none}main{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
 .tn{display:flex;gap:8px;align-items:center;width:100%}.tn input{flex:1}
 #tnR{accent-color:#ff5a5a}#tnG{accent-color:#4cd964}#tnB{accent-color:#4f8bff}
 </style></head><body>
@@ -109,8 +109,9 @@ html,body{overscroll-behavior:none}main{overflow-x:hidden;overscroll-behavior:co
 <nav id="nav"><button data-a="tab" data-id="setup">Setup</button><button data-a="tab" data-id="fab">Fabrics</button><button data-a="tab" data-id="des">Design</button></nav>
 <div id="crop" class="ov"><b>Frame the fabric</b>
 <canvas id="cc"></canvas>
-<div class="mut" style="font-size:13px;text-align:center">Pinch to zoom, drag to move. The dimmed edge shows the tile repeating, so line up the seams.</div>
+<div class="mut" style="font-size:13px;text-align:center">Drag to move, pinch to zoom. The dimmed edge shows the tile repeating. Tap Tile preview to see it repeat across the whole frame.</div>
 <div class="row" style="width:100%"><button class="btn g" data-a="rotL">⟲ 90°</button><button class="btn g" data-a="rotR">⟳ 90°</button><label class="mut" style="display:flex;gap:8px;align-items:center;flex:1">Tilt<input id="rf" type="range" min="-15" max="15" step="0.5" value="0"></label></div>
+<button class="btn g" id="tpvb" data-a="tpv" style="width:100%">Tile preview</button>
 <label class="mut" style="width:100%"><input type="checkbox" id="pp"> Flatten lighting &amp; saturation</label>
 <div style="width:100%"><div class="tn mut">R<input id="tnR" type="range" min="-30" max="30" value="0"></div><div class="tn mut">G<input id="tnG" type="range" min="-30" max="30" value="0"></div><div class="tn mut">B<input id="tnB" type="range" min="-30" max="30" value="0"></div></div>
 <div class="row"><span class="mut">Square = real</span><input id="ci" type="number" inputmode="decimal" class="n" value="12"><span class="mut">inches</span></div>
@@ -246,16 +247,18 @@ async function exportPlan(){const used=[...new Set(P.fills.map(f=>f.f))].filter(
  $('#eimg').src=URL.createObjectURL(blob);$('#ex').classList.add('on');await A.exShare()}
 
 // crop: rotate, post-process, pinch zoom, tiling edge
-const M=28,cc=$('#cc'),cx=cc.getContext('2d'),pp=$('#pp'),tnR=$('#tnR'),tnG=$('#tnG'),tnB=$('#tnB'),ci=$('#ci');
-let cI,z0,zs,px,py,ang,S,rf0=0,rq=0,tcv=null;
-function gest(el,pan,zoom){const m=new Map();
- el.addEventListener('pointerdown',e=>{m.set(e.pointerId,[e.clientX,e.clientY]);try{el.setPointerCapture(e.pointerId)}catch(x){}});
- el.addEventListener('pointermove',e=>{if(!m.has(e.pointerId))return;const o=m.get(e.pointerId),n=[e.clientX,e.clientY];
-  if(m.size==1)pan(n[0]-o[0],n[1]-o[1]);
-  else if(m.size==2){const k=[...m.keys()].find(q=>q!=e.pointerId),t=m.get(k),d0=Math.hypot(o[0]-t[0],o[1]-t[1]),d1=Math.hypot(n[0]-t[0],n[1]-t[1]),c0=[(o[0]+t[0])/2,(o[1]+t[1])/2],c1=[(n[0]+t[0])/2,(n[1]+t[1])/2];
-   pan(c1[0]-c0[0],c1[1]-c0[1]);if(d0>0)zoom(d1/d0,c1[0],c1[1])}
-  m.set(e.pointerId,n)});
- const up=e=>m.delete(e.pointerId);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+let M=28;const cc=$('#cc'),cx=cc.getContext('2d'),pp=$('#pp'),tnR=$('#tnR'),tnG=$('#tnG'),tnB=$('#tnB'),ci=$('#ci');
+let cI,z0,zs,px,py,ang,S,rf0=0,rq=0,tcv=null,pvT=false;
+function gest(el,pan,zoom){let L=null;
+ const pts=e=>[...e.touches].map(t=>[t.clientX,t.clientY]),
+ info=p=>p.length>1?{c:[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])}:{c:p[0],d:0};
+ el.addEventListener('touchstart',e=>{e.preventDefault();const p=pts(e);L=p.length?info(p):null},{passive:false});
+ el.addEventListener('touchmove',e=>{e.preventDefault();const p=pts(e);if(!p.length)return;const n=info(p);
+  if(L){pan(n.c[0]-L.c[0],n.c[1]-L.c[1]);if(n.d&&L.d)zoom(n.d/L.d,n.c[0],n.c[1])}L=n},{passive:false});
+ el.addEventListener('touchend',e=>{e.preventDefault();const p=pts(e);L=p.length?info(p):null},{passive:false});
+ el.addEventListener('touchcancel',()=>{L=null});
+ let md=null;el.addEventListener('mousedown',e=>{md=[e.clientX,e.clientY]});
+ addEventListener('mousemove',e=>{if(!md)return;pan(e.clientX-md[0],e.clientY-md[1]);md=[e.clientX,e.clientY]});addEventListener('mouseup',()=>{md=null});
  el.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY/300),e.clientX,e.clientY)},{passive:false})}
 function post(c){const R=+tnR.value,G=+tnG.value,B=+tnB.value,fl=pp.checked;if(!fl&&!R&&!G&&!B)return;
  const w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,n=w*h;
@@ -270,6 +273,7 @@ function post(c){const R=+tnR.value,G=+tnG.value,B=+tnB.value,fl=pp.checked;if(!
  x.putImageData(d,0,0)}
 function drawTile(x,k){x.save();x.scale(k,k);x.fillStyle='#888';x.fillRect(0,0,S,S);x.translate(px,py);x.rotate(ang);x.drawImage(cI,-cI.width*zs/2,-cI.height*zs/2,cI.width*zs,cI.height*zs);x.restore()}
 function paint(){drawTile(tcv.getContext('2d'),1);post(tcv);const w=S+2*M;cx.fillStyle='#000';cx.fillRect(0,0,w,w);
+ if(pvT){const t2=Math.round(S/2);for(let a=0;a*t2<w;a++)for(let b=0;b*t2<w;b++)cx.drawImage(tcv,a*t2,b*t2,t2,t2);return}
  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)cx.drawImage(tcv,M+a*S,M+b*S);
  cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(0,0,w,M);cx.fillRect(0,w-M,w,M);cx.fillRect(0,M,M,S);cx.fillRect(w-M,M,M,S);
  cx.strokeStyle='rgba(255,255,255,.6)';cx.lineWidth=1;cx.setLineDash([4,4]);for(let i=1;i<4;i++){cx.beginPath();cx.moveTo(M+i*S/4,M);cx.lineTo(M+i*S/4,M+S);cx.moveTo(M,M+i*S/4);cx.lineTo(M+S,M+i*S/4);cx.stroke()}
@@ -277,8 +281,8 @@ function paint(){drawTile(tcv.getContext('2d'),1);post(tcv);const w=S+2*M;cx.fil
  cx.strokeStyle='#ff4fa0';cx.lineWidth=2;cx.strokeRect(M,M,S,S)}
 const drawC=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;paint()})};
 function turn(d){const c=Math.cos(d),s=Math.sin(d),vx=px-S/2,vy=py-S/2;px=S/2+vx*c-vy*s;py=S/2+vx*s+vy*c;ang+=d;drawC()}
-async function startCrop(f,c){cropCtx=c;cI=await fileImg(f);S=Math.floor(Math.min(innerWidth-32-2*M,innerHeight*.46,400));cc.width=cc.height=S+2*M;cc.style.width=cc.style.height=(S+2*M)+'px';tcv=mk(S,S);
- z0=zs=S/Math.min(cI.width,cI.height);px=py=S/2;ang=0;rf0=0;$('#rf').value=0;pp.checked=false;tnR.value=tnG.value=tnB.value=0;$('#fnm').value='';$('#finf').value='';
+async function startCrop(f,c){cropCtx=c;cI=await fileImg(f);const cw=Math.floor(Math.min(innerWidth-32,420));S=Math.floor(Math.min(cw*.58,innerHeight*.38));M=Math.floor((cw-S)/2);cc.width=cc.height=S+2*M;cc.style.width=cc.style.height=(S+2*M)+'px';tcv=mk(S,S);
+ z0=zs=S/Math.min(cI.width,cI.height);px=py=S/2;ang=0;rf0=0;pvT=false;$('#tpvb').textContent='Tile preview';$('#rf').value=0;pp.checked=false;tnR.value=tnG.value=tnB.value=0;$('#fnm').value='';$('#finf').value='';
  $('#crop').classList.add('on');$('#crop').scrollTop=0;drawC()}
 gest(cc,(dx,dy)=>{px+=dx;py+=dy;drawC()},(f,X,Y)=>{const nz=Math.min(z0*10,Math.max(z0*.4,zs*f));f=nz/zs;const r=cc.getBoundingClientRect(),qx=X-r.left-M,qy=Y-r.top-M;px=qx-(qx-px)*f;py=qy-(qy-py)*f;zs=nz;drawC()});
 $('#rf').oninput=e=>{const v=+e.target.value;turn((v-rf0)*Math.PI/180);rf0=v};
@@ -298,7 +302,7 @@ pIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
 const A={
  async back(){if(cur=='proj'&&P&&P.bs&&!P.saved&&P.fills.length&&!await ask('Leave without saving this brainstorm?','Leave'))return;cur=hist.pop()||'home';show(cur)},pv(){go('pv')},fv(){go('fv')},pj(){go('pj')},
  async bk(){const d=await dump(),blob=new Blob([JSON.stringify(d)],{type:'application/json'});if(await shareFile(blob,'quilt-library-'+new Date().toISOString().slice(0,10)+'.json')){await bput('file',Date.now());rHm()}},
- rs(){rIn.click()},rotL(){turn(-Math.PI/2)},rotR(){turn(Math.PI/2)},pRotL(){A.pRot(-1)},pRotR(){A.pRot(1)},
+ rs(){rIn.click()},rotL(){turn(-Math.PI/2)},rotR(){turn(Math.PI/2)},tpv(){pvT=!pvT;$('#tpvb').textContent=pvT?'Back to framing':'Tile preview';drawC()},pRotL(){A.pRot(-1)},pRotR(){A.pRot(1)},
  pRot(d){if(!pend||!psrc)return;const w=psrc.width,h=psrc.height,n=mk(h,w),x=n.getContext('2d');x.translate(d>0?h:0,d>0?0:w);x.rotate(d*Math.PI/2);x.drawImage(psrc,0,0);psrc=n;
   pPrev();const t=$('#pw').value;$('#pw').value=$('#ph').value;$('#ph').value=t},
  async exShare(){if(!exFile)return;if(navigator.canShare&&navigator.canShare({files:[exFile]})){try{await navigator.share({files:[exFile]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(exFile);a.download=exFile.name;a.click()}},bs(){go('bs')},exp(){exportPlan()},exX(){$('#ex').classList.remove('on')},
@@ -340,6 +344,10 @@ idb.then(async()=>{const d=await dump();if(!nonEmpty(d)){const b=await bget('lat
 const vz={z:1,tx:0,ty:0},vimg=$('#vimg'),vbox=$('#vbox');
 const vApply=()=>{if(vz.z<=1.001){vz.z=1;vz.tx=vz.ty=0}vimg.style.transform='translate('+vz.tx+'px,'+vz.ty+'px) scale('+vz.z+')'};
 gest(vbox,(dx,dy)=>{if(vz.z>1){vz.tx+=dx;vz.ty+=dy;vApply()}},(f,X,Y)=>{const nz=Math.min(8,Math.max(1,vz.z*f));f=nz/vz.z;const r=vbox.getBoundingClientRect(),qx=X-r.left-vimg.offsetLeft,qy=Y-r.top-vimg.offsetTop;vz.tx=qx-(qx-vz.tx)*f;vz.ty=qy-(qy-vz.ty)*f;vz.z=nz;vApply()});
+let tsx=0,tsy=0;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];tsx=t.clientX;tsy=t.clientY;if(t.clientX<10||t.clientX>innerWidth-10)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)return;const t=e.touches[0];if(Math.abs(t.clientX-tsx)>Math.abs(t.clientY-tsy)&&!e.target.closest('.strip,input,textarea,canvas,#vbox'))e.preventDefault()},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){history.pushState({q:1},'');addEventListener('popstate',()=>history.pushState({q:1},''))}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
