@@ -122,11 +122,12 @@ html,body{overscroll-behavior:none}main{overflow-x:hidden;overscroll-behavior:co
  <button class="btn g r" data-a="vDel">Delete</button></div>
 <div id="ex" class="ov"><button class="xb" data-a="exX" aria-label="Close">✕</button><button class="btn" data-a="exShare" style="margin-top:44px">Share / Save to Photos</button><span class="mut">Or press and hold the image.</span><img id="eimg" alt="" style="max-width:100%;border-radius:8px"></div>
 <div id="dlg" class="ov"><div><p id="dm"></p><div class="row" style="justify-content:center"><button class="btn g" id="dn">Cancel</button><button class="btn" id="dy">Delete</button></div></div></div>
-<div id="padd" class="ov"><b>New pattern</b><img id="pimg" alt="" style="max-width:100%;max-height:40vh;background:#fff;border-radius:8px"><div class="row"><button class="btn g" data-a="pRotL">⟲ 90°</button><button class="btn g" data-a="pRotR">⟳ 90°</button></div>
-<label class="mut" style="width:100%"><input type="checkbox" id="pfl" checked> Flatten lighting</label>
-<div class="tn mut">Brightness<input id="pbr" type="range" min="-40" max="40" value="0"></div>
-<div class="tn mut">Contrast<input id="pct" type="range" min="0.5" max="2" step="0.05" value="1"></div>
-<div class="mut" style="font-size:13px;text-align:center">Raise contrast to capture faint lines. Raise brightness to thin lines or drop out marks.</div><input type="text" id="pnm" placeholder="Pattern name"><textarea id="pinf" rows="3" placeholder="Info: designer, block type, source…" style="width:100%;box-sizing:border-box"></textarea><div class="row"><span class="mut">Pattern size</span><input class="n" type="number" inputmode="decimal" id="pw"><span>×</span><input class="n" type="number" inputmode="decimal" id="ph"><span class="mut">in</span></div><div class="row"><button class="btn g" data-a="pX">Cancel</button><button class="btn" data-a="pOk">Save pattern</button></div></div>
+<div id="padd" class="ov"><b>New pattern</b><canvas id="pimg" style="max-width:100%;max-height:40vh;background:#fff;border-radius:8px"></canvas><div class="row"><button class="btn g" data-a="pRotL">⟲ 90°</button><button class="btn g" data-a="pRotR">⟳ 90°</button></div>
+<div style="width:100%"><label class="mut" style="display:block"><input type="checkbox" id="pfl" checked> Flatten lighting (adapts to shadows)</label>
+<label class="mut" style="display:block;margin-top:6px"><input type="checkbox" id="psl" checked> Seal small gaps</label></div>
+<div class="tn mut">Brightness<input id="pbr" type="range" min="-60" max="60" value="0"></div>
+<div class="tn mut">Contrast<input id="pct" type="range" min="0.3" max="3" step="0.05" value="1"></div>
+<div class="mut" style="font-size:13px;text-align:center">Contrast up captures fainter lines. Brightness up thins lines and drops faint marks.</div><input type="text" id="pnm" placeholder="Pattern name"><textarea id="pinf" rows="3" placeholder="Info: designer, block type, source…" style="width:100%;box-sizing:border-box"></textarea><div class="row"><span class="mut">Pattern size</span><input class="n" type="number" inputmode="decimal" id="pw"><span>×</span><input class="n" type="number" inputmode="decimal" id="ph"><span class="mut">in</span></div><div class="row"><button class="btn g" data-a="pX">Cancel</button><button class="btn" data-a="pOk">Save pattern</button></div></div>
 <input type="file" id="rIn" accept=".json,application/json" hidden>
 <input type="file" id="pIn" accept="image/*" hidden>
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
@@ -158,22 +159,17 @@ const rc=i=>[[i,i,1-i,i],[1-i,i,1-i,1-i],[1-i,1-i,i,1-i],[i,1-i,i,i]],grid=n=>{c
 const BPD=[['Four patch',grid(2)],['Nine patch',grid(3)],['Checkerboard',grid(4)],['Vertical strips',[1,2,3,4,5].map(k=>[k/6,0,k/6,1])],['Diamond',[[.5,0,1,.5],[1,.5,.5,1],[.5,1,0,.5],[0,.5,.5,0]]],['Hourglass',[[0,0,1,1],[1,0,0,1]]],['Half-square',[[0,1,1,0]]],['Concentric',[...rc(.14),...rc(.28),...rc(.42)]]];
 const BP=BPD.map(([name,l],i)=>{const c=mk(600,600),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,600);x.strokeStyle='#000';x.lineWidth=8;x.lineCap='square';x.strokeRect(4,4,592,592);
  l.forEach(q=>{x.beginPath();x.moveTo(q[0]*600,q[1]*600);x.lineTo(q[2]*600,q[3]*600);x.stroke()});return{id:'b'+i,name,src:c.toDataURL('image/png'),w:12,h:12,pw:600,ph:600}});
-function bw(c){const fl=$('#pfl').checked,bv=+$('#pbr').value,kv=+$('#pct').value,w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,n=w*h,g=new Float32Array(n),hs=new Array(256).fill(0);
- let il=null,m=0;
- if(fl){let t=c;while(t.width>24||t.height>24){const q=mk(Math.max(1,t.width>>1),Math.max(1,t.height>>1));q.getContext('2d').drawImage(t,0,0,q.width,q.height);t=q}
-  const big=mk(w,h),bx=big.getContext('2d');bx.imageSmoothingQuality='high';bx.drawImage(t,0,0,w,h);il=bx.getImageData(0,0,w,h).data;
-  for(let i=0;i<n;i++)m+=.299*il[i*4]+.587*il[i*4+1]+.114*il[i*4+2];m/=n}
- for(let i=0;i<n;i++){let l=.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2];
-  if(il){const L=.299*il[i*4]+.587*il[i*4+1]+.114*il[i*4+2];l*=Math.min(1.8,Math.max(.6,1+(m/Math.max(L,20)-1)*.85))}
-  l=Math.min(255,l);g[i]=l;hs[Math.round(l)]++}
- let sm=0;for(let i=0;i<256;i++)sm+=i*hs[i];let sb=0,wb=0,mx=-1,th=128;
- for(let i=0;i<256;i++){wb+=hs[i];if(!wb)continue;const wf=n-wb;if(!wf)break;sb+=i*hs[i];const m1=sb/wb,m2=(sm-sb)/wf,v=wb*wf*(m1-m2)*(m1-m2);if(v>mx){mx=v;th=i}}
+function bw(c){const fl=$('#pfl').checked,sl=$('#psl').checked,bv=+$('#pbr').value,kv=+$('#pct').value,w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,n=w*h,mxd=Math.max(w,h),r=Math.max(1,Math.round(mxd/450)),R=Math.max(10,Math.round(mxd/20)),W1=w+1,I=new Float64Array(W1*(h+1)),hs=new Array(256).fill(0);
+ for(let y=0;y<h;y++){let row=0;for(let u=0;u<w;u++){const i=y*w+u,l=.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2];hs[Math.min(255,Math.round(l))]++;row+=l;I[(y+1)*W1+u+1]=I[y*W1+u+1]+row}}
+ const mean=(u,y,q)=>{const x0=Math.max(0,u-q),x1=Math.min(w,u+q+1),y0=Math.max(0,y-q),y1=Math.min(h,y+q+1);return(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0))};
  let pv=255,cum=0;for(let i=0;i<256;i++){cum+=hs[i];if(cum>=.9*n){pv=i;break}}
- pv=Math.max(pv,th+20);const c0=Math.min(8,Math.max(.5,(pv-128)/(pv-th))),b=new Uint8Array(n);
- for(let i=0;i<n;i++)b[i]=(g[i]-pv)*c0*kv+pv+bv<128?1:0;
- for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u,v=b[i]||(u>0&&b[i-1])||(u<w-1&&b[i+1])||(y>0&&b[i-w])||(y<h-1&&b[i+w]),o=v?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=o;a[i*4+3]=255}
+ const D=Math.max(4,45/kv+bv*.8),b=new Uint8Array(n);
+ for(let y=0;y<h;y++)for(let u=0;u<w;u++)b[y*w+u]=(fl?mean(u,y,R):pv)-mean(u,y,r)>D?1:0;
+ for(let t=0;t<(sl?r:0);t++){const e=b.slice();for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u;if(!e[i]&&((u>0&&e[i-1])||(u<w-1&&e[i+1])||(y>0&&e[i-w])||(y<h-1&&e[i+w])))b[i]=1}}
+ for(let i=0;i<n;i++){const o=b[i]?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=o;a[i*4+3]=255}
  x.putImageData(d,0,0)}
-function pProc(){const o=mk(psrc.width,psrc.height);o.getContext('2d').drawImage(psrc,0,0);bw(o);pend.src=o.toDataURL('image/png');pend.pw=o.width;pend.ph=o.height;$('#pimg').src=pend.src}
+function pPrev(){const k=Math.min(1,600/Math.max(psrc.width,psrc.height)),v=$('#pimg');v.width=Math.round(psrc.width*k);v.height=Math.round(psrc.height*k);const o=mk(v.width,v.height);o.getContext('2d').drawImage(psrc,0,0,o.width,o.height);bw(o);v.getContext('2d').drawImage(o,0,0)}
+function pFull(){const o=mk(psrc.width,psrc.height);o.getContext('2d').drawImage(psrc,0,0);bw(o);pend.src=o.toDataURL('image/png');pend.pw=o.width;pend.ph=o.height}
 const pat=id=>pats.find(p=>p.id==id)||BP.find(p=>p.id==id),sv=()=>{P.upd=Date.now();return P.bs&&!P.saved?0:put('projects',P)};
 
 async function loadAll(){pats=(await all('patterns'))||[];projs=(await all('projects'))||[];fabs={};
@@ -295,8 +291,8 @@ async function cropOk(){const o=mk(300,300);drawTile(o.getContext('2d'),300/S);p
 const ctxNow=()=>cur=='proj'?'proj':'vault';
 fCam.onchange=fUp.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)startCrop(f,ctxNow())};
 pIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const i=await fileImg(f),s=Math.min(1,900/Math.max(i.width,i.height)),c=mk(Math.round(i.width*s),Math.round(i.height*s));
- {const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.drawImage(i,0,0,c.width,c.height)}psrc=mk(c.width,c.height);psrc.getContext('2d').drawImage(c,0,0);$('#pfl').checked=true;$('#pbr').value=0;$('#pct').value=1;bw(c);const n=pats.length+1,p={id:'p'+Date.now(),name:'Pattern '+n,src:c.toDataURL('image/png'),w:60,h:Math.round(60*c.height/c.width),pw:c.width,ph:c.height};
- pend=p;$('#pimg').src=p.src;$('#pnm').value=p.name;$('#pinf').value='';$('#pw').value=p.w;$('#ph').value=p.h;$('#padd').classList.add('on')};
+ {const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.drawImage(i,0,0,c.width,c.height)}psrc=mk(c.width,c.height);psrc.getContext('2d').drawImage(c,0,0);$('#pfl').checked=true;$('#psl').checked=true;$('#pbr').value=0;$('#pct').value=1;const n=pats.length+1,p={id:'p'+Date.now(),name:'Pattern '+n,src:'',w:60,h:Math.round(60*c.height/c.width),pw:c.width,ph:c.height};
+ pend=p;pPrev();$('#pnm').value=p.name;$('#pinf').value='';$('#pw').value=p.w;$('#ph').value=p.h;$('#padd').classList.add('on')};
 
 // actions
 const A={
@@ -304,7 +300,7 @@ const A={
  async bk(){const d=await dump(),blob=new Blob([JSON.stringify(d)],{type:'application/json'});if(await shareFile(blob,'quilt-library-'+new Date().toISOString().slice(0,10)+'.json')){await bput('file',Date.now());rHm()}},
  rs(){rIn.click()},rotL(){turn(-Math.PI/2)},rotR(){turn(Math.PI/2)},pRotL(){A.pRot(-1)},pRotR(){A.pRot(1)},
  pRot(d){if(!pend||!psrc)return;const w=psrc.width,h=psrc.height,n=mk(h,w),x=n.getContext('2d');x.translate(d>0?h:0,d>0?0:w);x.rotate(d*Math.PI/2);x.drawImage(psrc,0,0);psrc=n;
-  pProc();const t=$('#pw').value;$('#pw').value=$('#ph').value;$('#ph').value=t},
+  pPrev();const t=$('#pw').value;$('#pw').value=$('#ph').value;$('#ph').value=t},
  async exShare(){if(!exFile)return;if(navigator.canShare&&navigator.canShare({files:[exFile]})){try{await navigator.share({files:[exFile]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(exFile);a.download=exFile.name;a.click()}},bs(){go('bs')},exp(){exportPlan()},exX(){$('#ex').classList.remove('on')},
  bsNew(id){const b=pat(id);P={id:'j'+Date.now(),name:'Brainstorm: '+b.name,pid:id,qw:24,qh:24,fids:[],fills:[],scale:1,cols:3,rows:3,bs:1,upd:Date.now()};sub='fab';go('proj')},
  bsSave(){if(!P.bs)return;P.saved=true;if(!projs.includes(P))projs.push(P);sv();$('#bsSave').textContent='Saved ✓'},
@@ -324,7 +320,7 @@ const A={
  selF(id){sel=id;dStrip();document.querySelectorAll('#ds .it').forEach(e=>e.classList.toggle('sel',e.dataset.id==id))},
  async delPat(id){if(await ask('Delete this pattern?')){pats=pats.filter(p=>p.id!=id);await del('patterns',id);rPV()}},
  async fabX(id){if(await ask('Delete this fabric?')){delete fabs[id];await del('fabrics',id);for(const p of projs){if(p.fids.includes(id)){p.fids=p.fids.filter(x=>x!=id);put('projects',p)}}rFV()}},
- addPat(){pIn.click()},pX(){pend=null;$('#padd').classList.remove('on')},async pOk(){if(!pend)return;pend.name=$('#pnm').value.trim()||pend.name;pend.info=$('#pinf').value;pend.w=+$('#pw').value||pend.w;pend.h=+$('#ph').value||pend.h;await put('patterns',pend);pats.push(pend);pend=null;$('#padd').classList.remove('on');show(cur)},cam(){fCam.click()},up(){fUp.click()},cropX(){$('#crop').classList.remove('on')},cropOk,
+ addPat(){pIn.click()},pX(){pend=null;$('#padd').classList.remove('on')},async pOk(){if(!pend)return;pFull();pend.name=$('#pnm').value.trim()||pend.name;pend.info=$('#pinf').value;pend.w=+$('#pw').value||pend.w;pend.h=+$('#ph').value||pend.h;await put('patterns',pend);pats.push(pend);pend=null;$('#padd').classList.remove('on');show(cur)},cam(){fCam.click()},up(){fUp.click()},cropX(){$('#crop').classList.remove('on')},cropOk,
  undo(){P.fills.pop();redraw()},async clr(){if(await ask('Clear all fills?')){P.fills=[];redraw()}}
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset.id)});
@@ -337,8 +333,8 @@ document.addEventListener('input',e=>{const t=e.target;if(!vo||!t.closest('#vw')
  const r=Object.assign({},o);delete r.img;put(p?'patterns':'fabrics',r)});
 rIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!nonEmpty(d))throw 0;
  if(!await ask('Restore this backup? Items with the same ID are replaced; everything else is kept.'))return;await restore(d);await loadAll();note='Backup restored.'}catch(x){note='That file isn’t a valid library backup.'}rHm()};
-let pLt=0;const pLive=()=>{clearTimeout(pLt);pLt=setTimeout(()=>{if(pend&&psrc)pProc()},90)};
-['#pfl','#pbr','#pct'].forEach(q=>{$(q).oninput=$(q).onchange=pLive});
+let pLt=0;const pLive=()=>{if(pLt)return;pLt=requestAnimationFrame(()=>{pLt=0;if(pend&&psrc)pPrev()})};
+['#pfl','#psl','#pbr','#pct'].forEach(q=>{$(q).oninput=$(q).onchange=pLive});
 idb.then(async()=>{const d=await dump();if(!nonEmpty(d)){const b=await bget('latest');if(nonEmpty(b)){await restore(b);note='Library restored from automatic backup.'}}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}loadAll()});
 const vz={z:1,tx:0,ty:0},vimg=$('#vimg'),vbox=$('#vbox');
