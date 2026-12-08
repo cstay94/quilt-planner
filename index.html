@@ -55,7 +55,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ac)}
 .ov.on{display:flex}
 #dlg{background:rgba(0,0,0,.5);justify-content:center}
 #dlg div{background:var(--card);border-radius:14px;padding:18px;width:100%;max-width:320px;text-align:center}
-#cc{border:2px solid var(--ac);touch-action:none;border-radius:4px}
+#cc{touch-action:none;border-radius:6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:2;background:#000;max-width:100%}
 .cap{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);color:#fff;font-size:12px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it.sel{box-shadow:0 0 0 2px var(--ac)}
 .pbox{display:flex;gap:12px;align-items:center;border-style:solid;border-color:var(--ac)}
@@ -65,8 +65,13 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ac)}
 .big small{display:block;color:var(--mut);font-weight:400;font-size:13px}
 .vi .it img{object-fit:contain}.vi .nm{margin-top:4px;font-size:13px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xb{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:10px;width:44px;height:44px;border-radius:22px;border:0;background:var(--card);color:var(--fg);font-size:20px}
-#vw{justify-content:flex-start}#vimg{max-width:100%;max-height:52vh;object-fit:contain;background:#fff;border-radius:8px;margin-top:44px}
+#vw{justify-content:flex-start}#vbox{position:relative;width:100%;overflow:hidden;touch-action:none;border-radius:8px;margin-top:44px;display:flex;justify-content:center;background:#fff;flex:none}
+#vimg{display:block;max-width:100%;max-height:52vh;object-fit:contain;transform-origin:0 0}
 #vw input[type=text],#vw textarea{width:100%;box-sizing:border-box}
+#tv{width:100%;display:block;border:1px solid var(--bd);border-radius:8px;background:#fff;margin-bottom:8px}
+html,body{overscroll-behavior:none}main{overflow-x:hidden;overscroll-behavior:contain}
+.tn{display:flex;gap:8px;align-items:center;width:100%}.tn input{flex:1}
+#tnR{accent-color:#ff5a5a}#tnG{accent-color:#4cd964}#tnB{accent-color:#4f8bff}
 </style></head><body>
 <header><button id="back" data-a="back" aria-label="Back">‹</button><h1 id="ttl">Quilt Planner</h1></header>
 <main>
@@ -74,11 +79,11 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ac)}
 <button class="big" data-a="fv">🧶<br>Fabric Vault<small id="cf"></small></button>
 <button class="big" data-a="pv">🧩<br>Pattern Vault<small id="cp"></small></button>
 <button class="big" data-a="pj">🪡<br>Projects<small id="cj"></small></button>
-<button class="big" data-a="bs">💡<br>Brainstorm<small>Try ideas fast</small></button></div>
+<button class="big" data-a="bs">💡<br>Brainstorm<small id="cb">Try ideas fast</small></button></div>
 <div class="row" style="margin-top:18px"><button class="btn g fl" data-a="bk">Back up library</button><button class="btn g fl" data-a="rs">Restore from file</button></div>
 <p id="bkinfo" class="mut" style="margin:0"></p><p id="note" style="color:var(--ac);margin:8px 0 0"></p></section>
 <section id="s-pj" class="s"><div class="row"><button class="btn fl" data-a="new">+ New project</button></div><div id="pl"></div></section>
-<section id="s-bs" class="s"><p class="mut" style="margin-top:0">Pick a simple square block, then fill it with fabrics from your vault to see what works together.</p><div id="bsg" class="grid"></div></section>
+<section id="s-bs" class="s"><h2 style="margin-top:0">Saved ideas</h2><div id="bsl"></div><h2>Start a new idea</h2><p class="mut" style="margin-top:0">Pick a simple square block, then fill it with fabrics from your vault and tile it to preview a bigger quilt.</p><div id="bsg" class="grid"></div></section>
 <section id="s-pv" class="s"><div class="row"><button class="btn fl" data-a="addPat">+ Add pattern</button></div><div id="pvg" class="grid"></div></section>
 <section id="s-fv" class="s"><div class="row"><button class="btn fl" data-a="cam">📷 Photo</button><button class="btn g fl" data-a="up">Upload</button></div><div id="fvg" class="grid"></div></section>
 <section id="s-proj" class="s">
@@ -92,24 +97,36 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ac)}
    <label class="mut">Fabric scale: <b id="sl"></b></label>
    <input id="sc" type="range" min="0.25" max="3" step="0.05" value="1">
    <div class="row"><button class="btn g fl" data-a="undo">Undo</button><button class="btn g fl" data-a="clr">Clear fills</button></div>
-   <div class="row"><button class="btn fl" data-a="exp">Export quilt plan (JPG)</button></div>
+   <div class="row"><button class="btn fl" id="bsSave" data-a="bsSave" style="display:none">Save brainstorm</button><button class="btn fl" data-a="exp">Export quilt plan (JPG)</button></div>
+   <div id="tileBox" style="display:none"><h3>Tiled quilt preview</h3><canvas id="tv"></canvas>
+    <label class="mut">Columns <input id="tc" type="range" min="1" max="8" value="3"></label>
+    <label class="mut">Rows <input id="tr" type="range" min="1" max="8" value="3"></label><div class="mut" id="tl"></div></div>
    <p class="mut" style="margin:0">Pick a fabric, then tap a section. Scale changes the fabric tiles only, not the pattern.</p>
   </div>
  </div>
 </section>
 </main>
 <nav id="nav"><button data-a="tab" data-id="setup">Setup</button><button data-a="tab" data-id="fab">Fabrics</button><button data-a="tab" data-id="des">Design</button></nav>
-<div id="crop" class="ov"><b>Frame the fabric</b><canvas id="cc"></canvas>
- <label style="width:100%" class="mut">Zoom<input id="zm" type="range" min="1" max="5" step="0.01" value="1"></label>
- <div class="row"><span class="mut">Square = real</span><input id="ci" type="number" inputmode="decimal" class="n" value="12"><span class="mut">inches</span></div>
- <input type="text" id="fnm" placeholder="Fabric name" style="width:100%"><textarea id="finf" rows="2" placeholder="Info: brand, price, store, yardage…" style="width:100%;box-sizing:border-box"></textarea><div class="row"><button class="btn g" data-a="cropX">Cancel</button><button class="btn" data-a="cropOk">Save fabric</button></div></div>
-<div id="vw" class="ov"><button class="xb" data-a="vX" aria-label="Close">✕</button><img id="vimg" alt="">
+<div id="crop" class="ov"><b>Frame the fabric</b>
+<canvas id="cc"></canvas>
+<div class="mut" style="font-size:13px;text-align:center">Pinch to zoom, drag to move. The dimmed edge shows the tile repeating, so line up the seams.</div>
+<div class="row" style="width:100%"><button class="btn g" data-a="rotL">⟲ 90°</button><button class="btn g" data-a="rotR">⟳ 90°</button><label class="mut" style="display:flex;gap:8px;align-items:center;flex:1">Tilt<input id="rf" type="range" min="-15" max="15" step="0.5" value="0"></label></div>
+<label class="mut" style="width:100%"><input type="checkbox" id="pp"> Flatten lighting &amp; saturation</label>
+<div style="width:100%"><div class="tn mut">R<input id="tnR" type="range" min="-30" max="30" value="0"></div><div class="tn mut">G<input id="tnG" type="range" min="-30" max="30" value="0"></div><div class="tn mut">B<input id="tnB" type="range" min="-30" max="30" value="0"></div></div>
+<div class="row"><span class="mut">Square = real</span><input id="ci" type="number" inputmode="decimal" class="n" value="12"><span class="mut">inches</span></div>
+<input type="text" id="fnm" placeholder="Fabric name" style="width:100%"><textarea id="finf" rows="2" placeholder="Info: brand, price, store, yardage…" style="width:100%;box-sizing:border-box"></textarea>
+<div class="row"><button class="btn g" data-a="cropX">Cancel</button><button class="btn" data-a="cropOk">Save fabric</button></div></div>
+<div id="vw" class="ov"><button class="xb" data-a="vX" aria-label="Close">✕</button><div id="vbox"><img id="vimg" alt=""></div>
  <input type="text" id="vnm" placeholder="Name"><textarea id="vinf" rows="3" placeholder="Info: brand, price, store, notes…"></textarea>
  <div class="row"><span class="mut" id="vsl"></span><input class="n" type="number" inputmode="decimal" id="vs1"><span id="vs2w">× <input class="n" type="number" inputmode="decimal" id="vs2"></span><span class="mut">in</span></div>
  <button class="btn g r" data-a="vDel">Delete</button></div>
 <div id="ex" class="ov"><button class="xb" data-a="exX" aria-label="Close">✕</button><button class="btn" data-a="exShare" style="margin-top:44px">Share / Save to Photos</button><span class="mut">Or press and hold the image.</span><img id="eimg" alt="" style="max-width:100%;border-radius:8px"></div>
 <div id="dlg" class="ov"><div><p id="dm"></p><div class="row" style="justify-content:center"><button class="btn g" id="dn">Cancel</button><button class="btn" id="dy">Delete</button></div></div></div>
-<div id="padd" class="ov"><b>New pattern</b><img id="pimg" alt="" style="max-width:100%;max-height:40vh;background:#fff;border-radius:8px"><input type="text" id="pnm" placeholder="Pattern name"><textarea id="pinf" rows="3" placeholder="Info: designer, block type, source…" style="width:100%;box-sizing:border-box"></textarea><div class="row"><span class="mut">Pattern size</span><input class="n" type="number" inputmode="decimal" id="pw"><span>×</span><input class="n" type="number" inputmode="decimal" id="ph"><span class="mut">in</span></div><div class="row"><button class="btn g" data-a="pX">Cancel</button><button class="btn" data-a="pOk">Save pattern</button></div></div>
+<div id="padd" class="ov"><b>New pattern</b><img id="pimg" alt="" style="max-width:100%;max-height:40vh;background:#fff;border-radius:8px"><div class="row"><button class="btn g" data-a="pRotL">⟲ 90°</button><button class="btn g" data-a="pRotR">⟳ 90°</button></div>
+<label class="mut" style="width:100%"><input type="checkbox" id="pfl" checked> Flatten lighting</label>
+<div class="tn mut">Brightness<input id="pbr" type="range" min="-40" max="40" value="0"></div>
+<div class="tn mut">Contrast<input id="pct" type="range" min="0.5" max="2" step="0.05" value="1"></div>
+<div class="mut" style="font-size:13px;text-align:center">Raise contrast to capture faint lines. Raise brightness to thin lines or drop out marks.</div><input type="text" id="pnm" placeholder="Pattern name"><textarea id="pinf" rows="3" placeholder="Info: designer, block type, source…" style="width:100%;box-sizing:border-box"></textarea><div class="row"><span class="mut">Pattern size</span><input class="n" type="number" inputmode="decimal" id="pw"><span>×</span><input class="n" type="number" inputmode="decimal" id="ph"><span class="mut">in</span></div><div class="row"><button class="btn g" data-a="pX">Cancel</button><button class="btn" data-a="pOk">Save pattern</button></div></div>
 <input type="file" id="rIn" accept=".json,application/json" hidden>
 <input type="file" id="pIn" accept="image/*" hidden>
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
@@ -135,20 +152,29 @@ async function shareFile(blob,name){const f=new File([blob],name,{type:blob.type
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();return true}
 const img=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src});
 const fileImg=f=>img(URL.createObjectURL(f));
-const ask=m=>new Promise(r=>{$('#dm').textContent=m;$('#dlg').classList.add('on');const d=v=>{$('#dlg').classList.remove('on');r(v)};$('#dy').onclick=()=>d(1);$('#dn').onclick=()=>d(0)});
-let note="",exFile=null,vo=null,pend=null,pats=[],fabs={},projs=[],P=null,cur='home',hist=[],sub='setup',sel=null,W=0,H=0,ok=null,lineC,fillC,cropCtx='vault';
+const ask=(m,y)=>new Promise(r=>{$('#dm').textContent=m;$('#dy').textContent=y||'Delete';$('#dlg').classList.add('on');const d=v=>{$('#dlg').classList.remove('on');r(v)};$('#dy').onclick=()=>d(1);$('#dn').onclick=()=>d(0)});
+let note="",exFile=null,psrc=null,vo=null,pend=null,pats=[],fabs={},projs=[],P=null,cur='home',hist=[],sub='setup',sel=null,W=0,H=0,ok=null,lineC,fillC,cropCtx='vault';
 const rc=i=>[[i,i,1-i,i],[1-i,i,1-i,1-i],[1-i,1-i,i,1-i],[i,1-i,i,i]],grid=n=>{const a=[];for(let k=1;k<n;k++)a.push([k/n,0,k/n,1],[0,k/n,1,k/n]);return a};
 const BPD=[['Four patch',grid(2)],['Nine patch',grid(3)],['Checkerboard',grid(4)],['Vertical strips',[1,2,3,4,5].map(k=>[k/6,0,k/6,1])],['Diamond',[[.5,0,1,.5],[1,.5,.5,1],[.5,1,0,.5],[0,.5,.5,0]]],['Hourglass',[[0,0,1,1],[1,0,0,1]]],['Half-square',[[0,1,1,0]]],['Concentric',[...rc(.14),...rc(.28),...rc(.42)]]];
 const BP=BPD.map(([name,l],i)=>{const c=mk(600,600),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,600);x.strokeStyle='#000';x.lineWidth=8;x.lineCap='square';x.strokeRect(4,4,592,592);
  l.forEach(q=>{x.beginPath();x.moveTo(q[0]*600,q[1]*600);x.lineTo(q[2]*600,q[3]*600);x.stroke()});return{id:'b'+i,name,src:c.toDataURL('image/png'),w:12,h:12,pw:600,ph:600}});
-function bw(c){const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h),a=d.data,n=w*h,g=new Uint8Array(n),hs=new Array(256).fill(0);
- for(let i=0;i<n;i++){const l=Math.round(.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2]);g[i]=l;hs[l]++}
+function bw(c){const fl=$('#pfl').checked,bv=+$('#pbr').value,kv=+$('#pct').value,w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,n=w*h,g=new Float32Array(n),hs=new Array(256).fill(0);
+ let il=null,m=0;
+ if(fl){let t=c;while(t.width>24||t.height>24){const q=mk(Math.max(1,t.width>>1),Math.max(1,t.height>>1));q.getContext('2d').drawImage(t,0,0,q.width,q.height);t=q}
+  const big=mk(w,h),bx=big.getContext('2d');bx.imageSmoothingQuality='high';bx.drawImage(t,0,0,w,h);il=bx.getImageData(0,0,w,h).data;
+  for(let i=0;i<n;i++)m+=.299*il[i*4]+.587*il[i*4+1]+.114*il[i*4+2];m/=n}
+ for(let i=0;i<n;i++){let l=.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2];
+  if(il){const L=.299*il[i*4]+.587*il[i*4+1]+.114*il[i*4+2];l*=Math.min(1.8,Math.max(.6,1+(m/Math.max(L,20)-1)*.85))}
+  l=Math.min(255,l);g[i]=l;hs[Math.round(l)]++}
  let sm=0;for(let i=0;i<256;i++)sm+=i*hs[i];let sb=0,wb=0,mx=-1,th=128;
  for(let i=0;i<256;i++){wb+=hs[i];if(!wb)continue;const wf=n-wb;if(!wf)break;sb+=i*hs[i];const m1=sb/wb,m2=(sm-sb)/wf,v=wb*wf*(m1-m2)*(m1-m2);if(v>mx){mx=v;th=i}}
- const b=new Uint8Array(n);for(let i=0;i<n;i++)b[i]=g[i]<=th?1:0;
+ let pv=255,cum=0;for(let i=0;i<256;i++){cum+=hs[i];if(cum>=.9*n){pv=i;break}}
+ pv=Math.max(pv,th+20);const c0=Math.min(8,Math.max(.5,(pv-128)/(pv-th))),b=new Uint8Array(n);
+ for(let i=0;i<n;i++)b[i]=(g[i]-pv)*c0*kv+pv+bv<128?1:0;
  for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u,v=b[i]||(u>0&&b[i-1])||(u<w-1&&b[i+1])||(y>0&&b[i-w])||(y<h-1&&b[i+w]),o=v?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=o;a[i*4+3]=255}
  x.putImageData(d,0,0)}
-const pat=id=>pats.find(p=>p.id==id)||BP.find(p=>p.id==id),sv=()=>{P.upd=Date.now();return put('projects',P)};
+function pProc(){const o=mk(psrc.width,psrc.height);o.getContext('2d').drawImage(psrc,0,0);bw(o);pend.src=o.toDataURL('image/png');pend.pw=o.width;pend.ph=o.height;$('#pimg').src=pend.src}
+const pat=id=>pats.find(p=>p.id==id)||BP.find(p=>p.id==id),sv=()=>{P.upd=Date.now();return P.bs&&!P.saved?0:put('projects',P)};
 
 async function loadAll(){pats=(await all('patterns'))||[];projs=(await all('projects'))||[];fabs={};
  for(const f of (await all('fabrics'))||[]){f.img=await img(f.src);fabs[f.id]=f}show(cur)}
@@ -165,15 +191,16 @@ function show(n){cur=n;document.querySelectorAll('.s').forEach(s=>s.classList.to
  $('main').scrollTop=0}
 
 // renders
-function rHome(){projs.sort((a,b)=>b.upd-a.upd);$('#pl').innerHTML=projs.length?projs.map(p=>{const pt=pat(p.pid);
- return `<div class="card"><img data-a="open" data-id="${p.id}" src="${p.thumb||(pt&&pt.src)||''}" alt=""><div class="f"><b data-a="open" data-id="${p.id}">${esc(p.name)}</b><small>${p.pid?p.qw+' × '+p.qh+' in · '+p.fids.length+' fabrics':'No pattern yet'}</small>
- <div class="row" style="margin:6px 0 0"><button class="btn" data-a="open" data-id="${p.id}">Open</button><button class="btn g" data-a="dup" data-id="${p.id}">Duplicate</button><button class="btn g r" data-a="delJ" data-id="${p.id}">✕</button></div></div></div>`}).join(''):'<div class="empty">No projects yet. Tap “New project”.</div>'}
+function cards(l,empty){return l.length?l.sort((a,b)=>b.upd-a.upd).map(p=>{const pt=pat(p.pid);
+ return `<div class="card"><img data-a="open" data-id="${p.id}" src="${p.thumb||(pt&&pt.src)||''}" alt=""><div class="f"><b data-a="open" data-id="${p.id}">${esc(p.name)}</b><small>${p.bs?'Tiled '+(p.cols||3)+' × '+(p.rows||3)+' · '+p.fids.length+' fabrics':p.pid?p.qw+' × '+p.qh+' in · '+p.fids.length+' fabrics':'No pattern yet'}</small>
+ <div class="row" style="margin:6px 0 0"><button class="btn" data-a="open" data-id="${p.id}">Open</button><button class="btn g" data-a="dup" data-id="${p.id}">Duplicate</button><button class="btn g r" data-a="delJ" data-id="${p.id}">✕</button></div></div></div>`}).join(''):empty}
+function rHome(){$('#pl').innerHTML=cards(projs.filter(p=>!p.bs),'<div class="empty">No projects yet. Tap “New project”.</div>')}
 function vgrid(l){return l.length?l.map(o=>`<div class="vi" data-a="view" data-id="${o.id}"><div class="it"><img src="${o.src}" alt=""></div><div class="nm">${esc(o.name||'Untitled')}</div></div>`).join(''):'<div class="empty" style="grid-column:1/-1">Nothing here yet.</div>'}
 function rPV(){$('#pvg').innerHTML=vgrid(pats)}
-async function rHm(){$('#cf').textContent=Object.keys(fabs).length+' fabrics';$('#cp').textContent=pats.length+' patterns';$('#cj').textContent=projs.length+' projects';$('#note').textContent=note;
+async function rHm(){$('#cf').textContent=Object.keys(fabs).length+' fabrics';$('#cp').textContent=pats.length+' patterns';$('#cj').textContent=projs.filter(p=>!p.bs).length+' projects';$('#cb').textContent=projs.filter(p=>p.bs).length+' saved ideas';$('#note').textContent=note;
  const f=await bget('file'),d=f?Math.floor((Date.now()-f)/864e5):null,has=pats.length+projs.length+Object.keys(fabs).length>0;
  $('#bkinfo').textContent='Auto-backup runs on this device after every change. '+(f?'Last file backup: '+(d?d+' days ago':'today')+'.':'No file backup yet.')+(has&&(f==null||d>=7)?' Tap “Back up library” and save the file to Files or iCloud.':'')}
-function rBS(){$('#bsg').innerHTML=BP.map(b=>`<div class="vi" data-a="bsNew" data-id="${b.id}"><div class="it"><img src="${b.src}" alt=""></div><div class="nm">${b.name}</div></div>`).join('')}
+function rBS(){$('#bsl').innerHTML=cards(projs.filter(p=>p.bs),'<div class="empty" style="padding:12px">No saved ideas yet.</div>');$('#bsg').innerHTML=BP.map(b=>`<div class="vi" data-a="bsNew" data-id="${b.id}"><div class="it"><img src="${b.src}" alt=""></div><div class="nm">${b.name}</div></div>`).join('')}
 function fgrid(sel2,a){const l=Object.values(fabs);return l.length?l.map(f=>`<div class="it ${sel2&&sel2(f)?'sel':''}" data-a="${a}" data-id="${f.id}"><img src="${f.src}" alt="">${f.name?'<span class="cap">'+esc(f.name)+'</span>':''}${sel2&&sel2(f)?'<i>✓</i>':''}</div>`).join(''):'<div class="empty" style="grid-column:1/-1">No fabrics yet.</div>'}
 function rFV(){$('#fvg').innerHTML=vgrid(Object.values(fabs))}
 function rSetup(){const cp=pat(P.pid);$('#t-setup').innerHTML=`<h3>Project name</h3><input type="text" id="pn" value="${esc(P.name)}">
@@ -187,7 +214,7 @@ function rFab(){$('#t-fab').innerHTML=`<h3>In this project</h3><div class="box">
 async function rDes(){const pt=pat(P.pid);$('#dNo').style.display=pt?'none':'';$('#dMain').style.display=pt?'':'none';if(!pt)return;
  const i=await img(pt.src);W=cv.width=i.width;H=cv.height=i.height;lineC=mk(W,H);const lc=lineC.getContext('2d');lc.fillStyle='#fff';lc.fillRect(0,0,W,H);lc.drawImage(i,0,0);
  const d=lc.getImageData(0,0,W,H).data;ok=new Uint8Array(W*H);for(let j=0;j<W*H;j++)ok[j]=(d[j*4]+d[j*4+1]+d[j*4+2])/3>128?1:0;
- if(!P.fids.includes(sel))sel=P.fids[0];sc.value=P.scale;dStrip();redraw()}
+ if(!P.fids.includes(sel))sel=P.fids[0];sc.value=P.scale;$('#tileBox').style.display=P.bs?'':'none';$('#bsSave').style.display=P.bs?'':'none';$('#bsSave').textContent=P.saved?'Saved ✓':'Save brainstorm';tc.value=P.cols||3;tr.value=P.rows||3;dStrip();redraw()}
 function dStrip(){$('#ds').innerHTML=P.fids.filter(i=>fabs[i]).map(i=>`<div class="it ${sel==i?'sel':''}" data-a="selF" data-id="${i}"><img src="${fabs[i].src}" alt=""></div>`).join('')||'<span class="mut">Add fabrics in the Fabrics tab.</span>';
  const f=fabs[sel];$('#sl').textContent=Math.round(P.scale*100)+'%'+(f?' · '+(+(f.inches*P.scale).toFixed(1))+' in tiles':'')}
 
@@ -200,15 +227,20 @@ function apply(f){const fb=fabs[f.f];if(!fb)return;const m=flood(f.x,f.y);if(!m)
  c.globalCompositeOperation='source-in';const p=c.createPattern(fb.img,'repeat'),px=fb.inches*(W/(P.qw||60))*P.scale;p.setTransform(new DOMMatrix().scale(px/300));
  c.fillStyle=p;c.fillRect(0,0,W,H);fillC.getContext('2d').drawImage(t,0,0)}
 function compose(){ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.drawImage(fillC,0,0);ctx.globalCompositeOperation='multiply';ctx.drawImage(lineC,0,0);ctx.globalCompositeOperation='source-over'}
-function redraw(){fillC=mk(W,H);P.fills.forEach(apply);compose();const t=mk(160,Math.round(160*H/W));t.getContext('2d').drawImage(cv,0,0,t.width,t.height);P.thumb=t.toDataURL('image/jpeg',.7);sv()}
+function redraw(){fillC=mk(W,H);P.fills.forEach(apply);compose();if(P.bs)tiles();const t=mk(160,Math.round(160*H/W));t.getContext('2d').drawImage(cv,0,0,t.width,t.height);P.thumb=t.toDataURL('image/jpeg',.7);sv()}
 cv.onclick=e=>{if(!fabs[sel]){return}const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*W/r.width),y=Math.floor((e.clientY-r.top)*H/r.height);
  if(x<0||y<0||x>=W||y>=H||!ok[y*W+x])return;const f={x,y,f:sel};P.fills.push(f);apply(f);compose();redraw()};
 sc.oninput=()=>{P.scale=+sc.value;dStrip()};sc.onchange=()=>redraw();
+const tv=$('#tv'),tc=$('#tc'),tr=$('#tr');
+function tiles(){const C=P.cols||3,R=P.rows||3,tw=900/C,th=tw*H/W;tv.width=900;tv.height=Math.round(th*R);const x=tv.getContext('2d');
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++)x.drawImage(cv,Math.round(c*tw),Math.round(r*th),Math.ceil(tw),Math.ceil(th));
+ $('#tl').textContent='Columns '+C+' · Rows '+R+' · ≈ '+(+(C*P.qw).toFixed(1))+' × '+(+(R*P.qh).toFixed(1))+' in'}
+tc.oninput=tr.oninput=()=>{P.cols=+tc.value;P.rows=+tr.value;tiles()};tc.onchange=tr.onchange=()=>sv();
 
-async function exportPlan(){const used=[...new Set(P.fills.map(f=>f.f))].filter(i=>fabs[i]),EW=1000,ph=Math.round(H*EW/W),top=90,y0=top+ph+64,c=mk(EW,y0+Math.max(1,used.length)*120+20),x=c.getContext('2d'),F='system-ui,sans-serif';
+async function exportPlan(){const used=[...new Set(P.fills.map(f=>f.f))].filter(i=>fabs[i]),EW=1000,src=P.bs?tv:cv,ph=Math.round(src.height*EW/src.width),top=90,y0=top+ph+64,c=mk(EW,y0+Math.max(1,used.length)*120+20),x=c.getContext('2d'),F='system-ui,sans-serif';
  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#111';x.font='bold 36px '+F;x.fillText(P.name,30,48);
- x.fillStyle='#555';x.font='22px '+F;x.fillText(P.qw+' × '+P.qh+' in · fabric scale '+Math.round(P.scale*100)+'%',30,78);
- x.drawImage(cv,0,top,EW,ph);x.fillStyle='#111';x.font='bold 28px '+F;x.fillText('Fabrics used',30,top+ph+44);
+ x.fillStyle='#555';x.font='22px '+F;x.fillText((P.bs?'Block '+P.qw+' × '+P.qh+' in, tiled '+(P.cols||3)+' × '+(P.rows||3):P.qw+' × '+P.qh+' in')+' · fabric scale '+Math.round(P.scale*100)+'%',30,78);
+ x.drawImage(src,0,top,EW,ph);x.fillStyle='#111';x.font='bold 28px '+F;x.fillText('Fabrics used',30,top+ph+44);
  used.forEach((id,n)=>{const f=fabs[id],y=y0+n*120,cut=t=>t.length>62?t.slice(0,61)+'…':t;x.drawImage(f.img,30,y,100,100);
   x.fillStyle='#111';x.font='bold 26px '+F;x.fillText(f.name||'Fabric '+(n+1),150,y+30);
   x.fillStyle='#555';x.font='21px '+F;x.fillText('Tile '+f.inches+' in × '+Math.round(P.scale*100)+'% = '+(+(f.inches*P.scale).toFixed(1))+' in',150,y+60);
@@ -217,36 +249,66 @@ async function exportPlan(){const used=[...new Set(P.fills.map(f=>f.f))].filter(
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));exFile=new File([blob],(P.name||'quilt').replace(/[^\w ]+/g,'')+' plan.jpg',{type:'image/jpeg'});
  $('#eimg').src=URL.createObjectURL(blob);$('#ex').classList.add('on');await A.exShare()}
 
-// crop (frame = real-world square)
-let cI,z0,zs,ox,oy,S,dr=null;const cc=$('#cc'),cx=cc.getContext('2d');
-async function startCrop(f,ctxName){cropCtx=ctxName;cI=await fileImg(f);S=Math.min(innerWidth-32,innerHeight-420,380);cc.width=cc.height=S;cc.style.width=cc.style.height=S+'px';
- z0=zs=S/Math.min(cI.width,cI.height);ox=(S-cI.width*zs)/2;oy=(S-cI.height*zs)/2;zm.value=1;$('#fnm').value='';$('#finf').value='';$('#crop').classList.add('on');drawC()}
-function drawC(){cx.fillStyle='#888';cx.fillRect(0,0,S,S);cx.drawImage(cI,ox,oy,cI.width*zs,cI.height*zs);
- cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=1;cx.setLineDash([4,4]);for(let i=1;i<4;i++){cx.beginPath();cx.moveTo(i*S/4,0);cx.lineTo(i*S/4,S);cx.moveTo(0,i*S/4);cx.lineTo(S,i*S/4);cx.stroke()}
- const n=+ci.value||12,t=n+' in × '+n+' in';cx.setLineDash([]);cx.font='bold 14px system-ui';const w=cx.measureText(t).width+16;cx.fillStyle='rgba(0,0,0,.65)';cx.fillRect(6,S-32,w,26);cx.fillStyle='#fff';cx.fillText(t,14,S-14)}
-const zm=$('#zm'),ci=$('#ci');ci.oninput=drawC;
-zm.oninput=()=>{const n=z0*zm.value,a=(S/2-ox)/zs,b=(S/2-oy)/zs;zs=n;ox=S/2-a*zs;oy=S/2-b*zs;drawC()};
-cc.onpointerdown=e=>{dr=[e.clientX,e.clientY];cc.setPointerCapture(e.pointerId)};
-cc.onpointermove=e=>{if(!dr)return;ox+=e.clientX-dr[0];oy+=e.clientY-dr[1];dr=[e.clientX,e.clientY];drawC()};cc.onpointerup=()=>dr=null;
-async function cropOk(){const o=mk(300,300),k=300/S;o.getContext('2d').drawImage(cI,ox*k,oy*k,cI.width*zs*k,cI.height*zs*k);
- const f={id:'f'+Date.now(),src:o.toDataURL('image/jpeg',.88),inches:+ci.value||12,name:$('#fnm').value.trim(),info:$('#finf').value};await put('fabrics',f);f.img=await img(f.src);fabs[f.id]=f;
- if(cropCtx=='proj'){P.fids.push(f.id);sv()}$('#crop').classList.remove('on');show(cur)}
+// crop: rotate, post-process, pinch zoom, tiling edge
+const M=28,cc=$('#cc'),cx=cc.getContext('2d'),pp=$('#pp'),tnR=$('#tnR'),tnG=$('#tnG'),tnB=$('#tnB'),ci=$('#ci');
+let cI,z0,zs,px,py,ang,S,rf0=0,rq=0,tcv=null;
+function gest(el,pan,zoom){const m=new Map();
+ el.addEventListener('pointerdown',e=>{m.set(e.pointerId,[e.clientX,e.clientY]);try{el.setPointerCapture(e.pointerId)}catch(x){}});
+ el.addEventListener('pointermove',e=>{if(!m.has(e.pointerId))return;const o=m.get(e.pointerId),n=[e.clientX,e.clientY];
+  if(m.size==1)pan(n[0]-o[0],n[1]-o[1]);
+  else if(m.size==2){const k=[...m.keys()].find(q=>q!=e.pointerId),t=m.get(k),d0=Math.hypot(o[0]-t[0],o[1]-t[1]),d1=Math.hypot(n[0]-t[0],n[1]-t[1]),c0=[(o[0]+t[0])/2,(o[1]+t[1])/2],c1=[(n[0]+t[0])/2,(n[1]+t[1])/2];
+   pan(c1[0]-c0[0],c1[1]-c0[1]);if(d0>0)zoom(d1/d0,c1[0],c1[1])}
+  m.set(e.pointerId,n)});
+ const up=e=>m.delete(e.pointerId);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY/300),e.clientX,e.clientY)},{passive:false})}
+function post(c){const R=+tnR.value,G=+tnG.value,B=+tnB.value,fl=pp.checked;if(!fl&&!R&&!G&&!B)return;
+ const w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,n=w*h;
+ if(fl){let t=c;while(t.width>24||t.height>24){const q=mk(Math.max(1,t.width>>1),Math.max(1,t.height>>1));q.getContext('2d').drawImage(t,0,0,q.width,q.height);t=q}
+  const big=mk(w,h),bx=big.getContext('2d');bx.imageSmoothingQuality='high';bx.drawImage(t,0,0,w,h);const il=bx.getImageData(0,0,w,h).data;
+  let m=0;for(let i=0;i<n;i++)m+=.299*il[i*4]+.587*il[i*4+1]+.114*il[i*4+2];m/=n;
+  for(let i=0;i<n;i++){const L=.299*il[i*4]+.587*il[i*4+1]+.114*il[i*4+2],f=Math.min(1.6,Math.max(.65,1+(m/Math.max(L,20)-1)*.6));a[i*4]*=f;a[i*4+1]*=f;a[i*4+2]*=f}
+  let ss=0,cnt=0;for(let i=0;i<n;i+=7){const r=a[i*4],g=a[i*4+1],b=a[i*4+2],mx=Math.max(r,g,b);if(mx>20){ss+=(mx-Math.min(r,g,b))/mx;cnt++}}
+  const gain=Math.min(1.18,Math.max(.88,1+(.38-(cnt?ss/cnt:.38))*.6));
+  for(let i=0;i<n;i++){const r=a[i*4],g=a[i*4+1],b=a[i*4+2],l=.299*r+.587*g+.114*b;a[i*4]=l+(r-l)*gain;a[i*4+1]=l+(g-l)*gain;a[i*4+2]=l+(b-l)*gain}}
+ if(R||G||B){const kr=1+R/100,kg=1+G/100,kb=1+B/100;for(let i=0;i<n;i++){a[i*4]*=kr;a[i*4+1]*=kg;a[i*4+2]*=kb}}
+ x.putImageData(d,0,0)}
+function drawTile(x,k){x.save();x.scale(k,k);x.fillStyle='#888';x.fillRect(0,0,S,S);x.translate(px,py);x.rotate(ang);x.drawImage(cI,-cI.width*zs/2,-cI.height*zs/2,cI.width*zs,cI.height*zs);x.restore()}
+function paint(){drawTile(tcv.getContext('2d'),1);post(tcv);const w=S+2*M;cx.fillStyle='#000';cx.fillRect(0,0,w,w);
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)cx.drawImage(tcv,M+a*S,M+b*S);
+ cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(0,0,w,M);cx.fillRect(0,w-M,w,M);cx.fillRect(0,M,M,S);cx.fillRect(w-M,M,M,S);
+ cx.strokeStyle='rgba(255,255,255,.6)';cx.lineWidth=1;cx.setLineDash([4,4]);for(let i=1;i<4;i++){cx.beginPath();cx.moveTo(M+i*S/4,M);cx.lineTo(M+i*S/4,M+S);cx.moveTo(M,M+i*S/4);cx.lineTo(M+S,M+i*S/4);cx.stroke()}
+ cx.setLineDash([]);const n=+ci.value||12,t=n+' in × '+n+' in';cx.font='bold 14px system-ui';const tw=cx.measureText(t).width+16;cx.fillStyle='rgba(0,0,0,.65)';cx.fillRect(M+6,M+S-32,tw,26);cx.fillStyle='#fff';cx.fillText(t,M+14,M+S-14);
+ cx.strokeStyle='#ff4fa0';cx.lineWidth=2;cx.strokeRect(M,M,S,S)}
+const drawC=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;paint()})};
+function turn(d){const c=Math.cos(d),s=Math.sin(d),vx=px-S/2,vy=py-S/2;px=S/2+vx*c-vy*s;py=S/2+vx*s+vy*c;ang+=d;drawC()}
+async function startCrop(f,c){cropCtx=c;cI=await fileImg(f);S=Math.floor(Math.min(innerWidth-32-2*M,innerHeight*.46,400));cc.width=cc.height=S+2*M;cc.style.width=cc.style.height=(S+2*M)+'px';tcv=mk(S,S);
+ z0=zs=S/Math.min(cI.width,cI.height);px=py=S/2;ang=0;rf0=0;$('#rf').value=0;pp.checked=false;tnR.value=tnG.value=tnB.value=0;$('#fnm').value='';$('#finf').value='';
+ $('#crop').classList.add('on');$('#crop').scrollTop=0;drawC()}
+gest(cc,(dx,dy)=>{px+=dx;py+=dy;drawC()},(f,X,Y)=>{const nz=Math.min(z0*10,Math.max(z0*.4,zs*f));f=nz/zs;const r=cc.getBoundingClientRect(),qx=X-r.left-M,qy=Y-r.top-M;px=qx-(qx-px)*f;py=qy-(qy-py)*f;zs=nz;drawC()});
+$('#rf').oninput=e=>{const v=+e.target.value;turn((v-rf0)*Math.PI/180);rf0=v};
+[ci,pp,tnR,tnG,tnB].forEach(e=>{e.oninput=drawC;e.onchange=drawC});
+async function cropOk(){const o=mk(300,300);drawTile(o.getContext('2d'),300/S);post(o);
+ const f={id:'f'+Date.now(),src:o.toDataURL('image/jpeg',.88),inches:+ci.value||12,name:$('#fnm').value.trim(),info:$('#finf').value};
+ await put('fabrics',f);f.img=await img(f.src);fabs[f.id]=f;if(cropCtx=='proj'){P.fids.push(f.id);sv()}$('#crop').classList.remove('on');show(cur)}
 
 // file inputs
 const ctxNow=()=>cur=='proj'?'proj':'vault';
 fCam.onchange=fUp.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)startCrop(f,ctxNow())};
 pIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const i=await fileImg(f),s=Math.min(1,900/Math.max(i.width,i.height)),c=mk(Math.round(i.width*s),Math.round(i.height*s));
- {const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.drawImage(i,0,0,c.width,c.height)}bw(c);const n=pats.length+1,p={id:'p'+Date.now(),name:'Pattern '+n,src:c.toDataURL('image/png'),w:60,h:Math.round(60*c.height/c.width),pw:c.width,ph:c.height};
+ {const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.drawImage(i,0,0,c.width,c.height)}psrc=mk(c.width,c.height);psrc.getContext('2d').drawImage(c,0,0);$('#pfl').checked=true;$('#pbr').value=0;$('#pct').value=1;bw(c);const n=pats.length+1,p={id:'p'+Date.now(),name:'Pattern '+n,src:c.toDataURL('image/png'),w:60,h:Math.round(60*c.height/c.width),pw:c.width,ph:c.height};
  pend=p;$('#pimg').src=p.src;$('#pnm').value=p.name;$('#pinf').value='';$('#pw').value=p.w;$('#ph').value=p.h;$('#padd').classList.add('on')};
 
 // actions
 const A={
- back(){cur=hist.pop()||'home';show(cur)},pv(){go('pv')},fv(){go('fv')},pj(){go('pj')},
+ async back(){if(cur=='proj'&&P&&P.bs&&!P.saved&&P.fills.length&&!await ask('Leave without saving this brainstorm?','Leave'))return;cur=hist.pop()||'home';show(cur)},pv(){go('pv')},fv(){go('fv')},pj(){go('pj')},
  async bk(){const d=await dump(),blob=new Blob([JSON.stringify(d)],{type:'application/json'});if(await shareFile(blob,'quilt-library-'+new Date().toISOString().slice(0,10)+'.json')){await bput('file',Date.now());rHm()}},
- rs(){rIn.click()},
+ rs(){rIn.click()},rotL(){turn(-Math.PI/2)},rotR(){turn(Math.PI/2)},pRotL(){A.pRot(-1)},pRotR(){A.pRot(1)},
+ pRot(d){if(!pend||!psrc)return;const w=psrc.width,h=psrc.height,n=mk(h,w),x=n.getContext('2d');x.translate(d>0?h:0,d>0?0:w);x.rotate(d*Math.PI/2);x.drawImage(psrc,0,0);psrc=n;
+  pProc();const t=$('#pw').value;$('#pw').value=$('#ph').value;$('#ph').value=t},
  async exShare(){if(!exFile)return;if(navigator.canShare&&navigator.canShare({files:[exFile]})){try{await navigator.share({files:[exFile]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(exFile);a.download=exFile.name;a.click()}},bs(){go('bs')},exp(){exportPlan()},exX(){$('#ex').classList.remove('on')},
- bsNew(id){const b=pat(id);P={id:'j'+Date.now(),name:'Brainstorm: '+b.name,pid:id,qw:24,qh:24,fids:[],fills:[],scale:1,upd:Date.now()};projs.push(P);sv();sub='fab';go('proj')},
- view(id){const pt=id[0]=='p',o=pt?pat(id):fabs[id];if(!o)return;vo={id,o,t:id[0]};$('#vimg').src=o.src;$('#vnm').value=o.name||'';$('#vinf').value=o.info||'';
+ bsNew(id){const b=pat(id);P={id:'j'+Date.now(),name:'Brainstorm: '+b.name,pid:id,qw:24,qh:24,fids:[],fills:[],scale:1,cols:3,rows:3,bs:1,upd:Date.now()};sub='fab';go('proj')},
+ bsSave(){if(!P.bs)return;P.saved=true;if(!projs.includes(P))projs.push(P);sv();$('#bsSave').textContent='Saved ✓'},
+ view(id){const pt=id[0]=='p',o=pt?pat(id):fabs[id];if(!o)return;vo={id,o,t:id[0]};$('#vimg').src=o.src;vz.z=1;vz.tx=vz.ty=0;vApply();$('#vnm').value=o.name||'';$('#vinf').value=o.info||'';
   $('#vs1').value=pt?o.w:o.inches;$('#vs2').value=pt?o.h:'';$('#vs2w').style.display=pt?'':'none';$('#vsl').textContent=pt?'Pattern size':'Real tile size';$('#vw').classList.add('on')},
  vX(){vo=null;$('#vw').classList.remove('on');show(cur)},
  async vDel(){if(!vo||!await ask('Delete this '+(vo.t=='p'?'pattern':'fabric')+'?'))return;const id=vo.id;
@@ -254,8 +316,8 @@ const A={
   vo=null;$('#vw').classList.remove('on');show(cur)},
  new(){P={id:'j'+Date.now(),name:'Untitled quilt',pid:null,qw:60,qh:60,fids:[],fills:[],scale:1,upd:Date.now()};projs.push(P);sv();sub='setup';go('proj')},
  open(id){P=projs.find(p=>p.id==id);sub=P.pid?'des':'setup';go('proj')},
- async dup(id){const c=JSON.parse(JSON.stringify(projs.find(p=>p.id==id)));c.id='j'+Date.now();c.name+=' copy';c.upd=Date.now();projs.push(c);await put('projects',c);rHome()},
- async delJ(id){if(await ask('Delete this project?')){projs=projs.filter(p=>p.id!=id);await del('projects',id);rHome()}},
+ async dup(id){const c=JSON.parse(JSON.stringify(projs.find(p=>p.id==id)));c.id='j'+Date.now();c.name+=' copy';c.upd=Date.now();projs.push(c);await put('projects',c);show(cur)},
+ async delJ(id){if(await ask('Delete this project?')){projs=projs.filter(p=>p.id!=id);await del('projects',id);show(cur)}},
  tab(t){sub=t;show('proj')},
  pick(id){const p=pat(id);if(!P.pid){P.qw=p.w;P.qh=p.h}else P.qh=+(P.qw*p.ph/p.pw).toFixed(1);P.pid=id;P.fills=[];P.thumb=null;sv();rSetup()},
  tog(id){const i=P.fids.indexOf(id);i<0?P.fids.push(id):P.fids.splice(i,1);sv();rFab()},
@@ -275,7 +337,13 @@ document.addEventListener('input',e=>{const t=e.target;if(!vo||!t.closest('#vw')
  const r=Object.assign({},o);delete r.img;put(p?'patterns':'fabrics',r)});
 rIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!nonEmpty(d))throw 0;
  if(!await ask('Restore this backup? Items with the same ID are replaced; everything else is kept.'))return;await restore(d);await loadAll();note='Backup restored.'}catch(x){note='That file isn’t a valid library backup.'}rHm()};
+let pLt=0;const pLive=()=>{clearTimeout(pLt);pLt=setTimeout(()=>{if(pend&&psrc)pProc()},90)};
+['#pfl','#pbr','#pct'].forEach(q=>{$(q).oninput=$(q).onchange=pLive});
 idb.then(async()=>{const d=await dump();if(!nonEmpty(d)){const b=await bget('latest');if(nonEmpty(b)){await restore(b);note='Library restored from automatic backup.'}}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}loadAll()});
+const vz={z:1,tx:0,ty:0},vimg=$('#vimg'),vbox=$('#vbox');
+const vApply=()=>{if(vz.z<=1.001){vz.z=1;vz.tx=vz.ty=0}vimg.style.transform='translate('+vz.tx+'px,'+vz.ty+'px) scale('+vz.z+')'};
+gest(vbox,(dx,dy)=>{if(vz.z>1){vz.tx+=dx;vz.ty+=dy;vApply()}},(f,X,Y)=>{const nz=Math.min(8,Math.max(1,vz.z*f));f=nz/vz.z;const r=vbox.getBoundingClientRect(),qx=X-r.left-vimg.offsetLeft,qy=Y-r.top-vimg.offsetTop;vz.tx=qx-(qx-vz.tx)*f;vz.ty=qy-(qy-vz.ty)*f;vz.z=nz;vApply()});
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){history.pushState({q:1},'');addEventListener('popstate',()=>history.pushState({q:1},''))}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
