@@ -65,13 +65,14 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ac)}
 .big small{display:block;color:var(--mut);font-weight:400;font-size:13px}
 .vi .it img{object-fit:contain}.vi .nm{margin-top:4px;font-size:13px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xb{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:10px;width:44px;height:44px;border-radius:22px;border:0;background:var(--card);color:var(--fg);font-size:20px}
-#vw{justify-content:flex-start}#vbox{position:relative;width:100%;overflow:hidden;touch-action:none;border-radius:8px;margin-top:44px;display:flex;justify-content:center;background:#fff;flex:none}
-#vimg{display:block;max-width:100%;max-height:52vh;object-fit:contain;transform-origin:0 0}
+#vw{justify-content:flex-start}#vbox,#pbox{position:relative;width:100%;overflow:hidden;touch-action:none;border-radius:8px;margin-top:44px;display:flex;justify-content:center;background:#fff;flex:none}
+#vimg,#pimg{display:block;max-width:100%;max-height:52vh;object-fit:contain;transform-origin:0 0}
 #vw input[type=text],#vw textarea{width:100%;box-sizing:border-box}
 #tv{width:100%;display:block;border:1px solid var(--bd);border-radius:8px;background:#fff;margin-bottom:8px}
 html,body{overscroll-behavior:none}main{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
 .tn{display:flex;gap:8px;align-items:center;width:100%}.tn input{flex:1}
 #tnR{accent-color:#ff5a5a}#tnG{accent-color:#4cd964}#tnB{accent-color:#4f8bff}
+#pbox{margin-top:0}#pimg{max-height:38vh}
 </style></head><body>
 <header><button id="back" data-a="back" aria-label="Back">‹</button><h1 id="ttl">Quilt Planner</h1></header>
 <main>
@@ -123,12 +124,14 @@ html,body{overscroll-behavior:none}main{overflow-x:hidden;overscroll-behavior:co
  <button class="btn g r" data-a="vDel">Delete</button></div>
 <div id="ex" class="ov"><button class="xb" data-a="exX" aria-label="Close">✕</button><button class="btn" data-a="exShare" style="margin-top:44px">Share / Save to Photos</button><span class="mut">Or press and hold the image.</span><img id="eimg" alt="" style="max-width:100%;border-radius:8px"></div>
 <div id="dlg" class="ov"><div><p id="dm"></p><div class="row" style="justify-content:center"><button class="btn g" id="dn">Cancel</button><button class="btn" id="dy">Delete</button></div></div></div>
-<div id="padd" class="ov"><b>New pattern</b><canvas id="pimg" style="max-width:100%;max-height:40vh;background:#fff;border-radius:8px"></canvas><div class="row"><button class="btn g" data-a="pRotL">⟲ 90°</button><button class="btn g" data-a="pRotR">⟳ 90°</button></div>
-<div style="width:100%"><label class="mut" style="display:block"><input type="checkbox" id="pfl" checked> Flatten lighting (adapts to shadows)</label>
-<label class="mut" style="display:block;margin-top:6px"><input type="checkbox" id="psl" checked> Seal small gaps</label></div>
+<div id="padd" class="ov"><b>New pattern</b><div id="pbox"><canvas id="pimg"></canvas></div><div class="row"><button class="btn g" data-a="pRotL">⟲ 90°</button><button class="btn g" data-a="pRotR">⟳ 90°</button></div>
+<div style="width:100%"><label class="mut" style="display:block"><input type="checkbox" id="pfl" checked> Flatten lighting</label>
+<label class="mut" style="display:block;margin-top:6px"><input type="checkbox" id="psl" checked> Rebuild clean lines (redraws the pattern)</label></div>
 <div class="tn mut">Brightness<input id="pbr" type="range" min="-60" max="60" value="0"></div>
 <div class="tn mut">Contrast<input id="pct" type="range" min="0.3" max="3" step="0.05" value="1"></div>
-<div class="mut" style="font-size:13px;text-align:center">Contrast up captures fainter lines. Brightness up thins lines and drops faint marks.</div><input type="text" id="pnm" placeholder="Pattern name"><textarea id="pinf" rows="3" placeholder="Info: designer, block type, source…" style="width:100%;box-sizing:border-box"></textarea><div class="row"><span class="mut">Pattern size</span><input class="n" type="number" inputmode="decimal" id="pw"><span>×</span><input class="n" type="number" inputmode="decimal" id="ph"><span class="mut">in</span></div><div class="row"><button class="btn g" data-a="pX">Cancel</button><button class="btn" data-a="pOk">Save pattern</button></div></div>
+<div class="tn mut">Line weight<input id="plw" type="range" min="1" max="8" value="3"></div>
+<div class="tn mut">Close gaps<input id="pgp" type="range" min="0" max="40" value="14"></div>
+<div class="mut" style="font-size:13px;text-align:center">Contrast up captures fainter lines. Brightness up drops faint marks. Pinch the preview to check fine details.</div><input type="text" id="pnm" placeholder="Pattern name"><textarea id="pinf" rows="3" placeholder="Info: designer, block type, source…" style="width:100%;box-sizing:border-box"></textarea><div class="row"><span class="mut">Pattern size</span><input class="n" type="number" inputmode="decimal" id="pw"><span>×</span><input class="n" type="number" inputmode="decimal" id="ph"><span class="mut">in</span></div><div class="row"><button class="btn g" data-a="pX">Cancel</button><button class="btn" data-a="pOk">Save pattern</button></div></div>
 <input type="file" id="rIn" accept=".json,application/json" hidden>
 <input type="file" id="pIn" accept="image/*" hidden>
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
@@ -160,16 +163,48 @@ const rc=i=>[[i,i,1-i,i],[1-i,i,1-i,1-i],[1-i,1-i,i,1-i],[i,1-i,i,i]],grid=n=>{c
 const BPD=[['Four patch',grid(2)],['Nine patch',grid(3)],['Checkerboard',grid(4)],['Vertical strips',[1,2,3,4,5].map(k=>[k/6,0,k/6,1])],['Diamond',[[.5,0,1,.5],[1,.5,.5,1],[.5,1,0,.5],[0,.5,.5,0]]],['Hourglass',[[0,0,1,1],[1,0,0,1]]],['Half-square',[[0,1,1,0]]],['Concentric',[...rc(.14),...rc(.28),...rc(.42)]]];
 const BP=BPD.map(([name,l],i)=>{const c=mk(600,600),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,600);x.strokeStyle='#000';x.lineWidth=8;x.lineCap='square';x.strokeRect(4,4,592,592);
  l.forEach(q=>{x.beginPath();x.moveTo(q[0]*600,q[1]*600);x.lineTo(q[2]*600,q[3]*600);x.stroke()});return{id:'b'+i,name,src:c.toDataURL('image/png'),w:12,h:12,pw:600,ph:600}});
-function bw(c){const fl=$('#pfl').checked,sl=$('#psl').checked,bv=+$('#pbr').value,kv=+$('#pct').value,w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,n=w*h,mxd=Math.max(w,h),r=Math.max(1,Math.round(mxd/450)),R=Math.max(10,Math.round(mxd/20)),W1=w+1,I=new Float64Array(W1*(h+1)),hs=new Array(256).fill(0);
- for(let y=0;y<h;y++){let row=0;for(let u=0;u<w;u++){const i=y*w+u,l=.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2];hs[Math.min(255,Math.round(l))]++;row+=l;I[(y+1)*W1+u+1]=I[y*W1+u+1]+row}}
+function bw(c){const fl=$('#pfl').checked,rb=$('#psl').checked,bv=+$('#pbr').value,kv=+$('#pct').value,LW=+$('#plw').value,GP=+$('#pgp').value,w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,n=w*h,mxd=Math.max(w,h),sc=Math.min(1,mxd/1400),R=Math.max(10,Math.round(mxd/20)),W1=w+1,I=new Float64Array(W1*(h+1)),g=new Float32Array(n),hs=new Array(256).fill(0);
+ for(let y=0;y<h;y++){let row=0;for(let u=0;u<w;u++){const i=y*w+u,l=.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2];g[i]=l;hs[Math.min(255,Math.round(l))]++;row+=l;I[(y+1)*W1+u+1]=I[y*W1+u+1]+row}}
  const mean=(u,y,q)=>{const x0=Math.max(0,u-q),x1=Math.min(w,u+q+1),y0=Math.max(0,y-q),y1=Math.min(h,y+q+1);return(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0))};
  let pv=255,cum=0;for(let i=0;i<256;i++){cum+=hs[i];if(cum>=.9*n){pv=i;break}}
- const D=Math.max(4,45/kv+bv*.8),b=new Uint8Array(n);
- for(let y=0;y<h;y++)for(let u=0;u<w;u++)b[y*w+u]=(fl?mean(u,y,R):pv)-mean(u,y,r)>D?1:0;
- for(let t=0;t<(sl?r:0);t++){const e=b.slice();for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u;if(!e[i]&&((u>0&&e[i-1])||(u<w-1&&e[i+1])||(y>0&&e[i-w])||(y<h-1&&e[i+w])))b[i]=1}}
- for(let i=0;i<n;i++){const o=b[i]?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=o;a[i*4+3]=255}
+ const D=Math.max(4,45/kv+bv*.8),b=new Uint8Array(n),NB=i=>[i-1,i+1,i-w,i+w,i-w-1,i-w+1,i+w-1,i+w+1];
+ // 1. detect dark pixels from the raw image (no blur, so fine lines survive)
+ for(let y=1;y<h-1;y++)for(let u=1;u<w-1;u++){const i=y*w+u;b[i]=(fl?mean(u,y,R):pv)-g[i]>D?1:0}
+ // 2. drop tiny specks
+ {const vis=new Uint8Array(n),st=new Int32Array(n),minS=Math.max(4,Math.round(6*sc*sc));
+  for(let s0=0;s0<n;s0++){if(!b[s0]||vis[s0])continue;let sp=0;st[sp++]=s0;vis[s0]=1;const comp=[];
+   while(sp){const i=st[--sp];comp.push(i);for(const j of NB(i))if(b[j]&&!vis[j]){vis[j]=1;st[sp++]=j}}
+   if(comp.length<minS)for(const i of comp)b[i]=0}}
+ let out=b;
+ if(rb){
+  // 3. thin every stroke to a 1px centre line (Zhang-Suen)
+  let lst=[];for(let i=0;i<n;i++)if(b[i])lst.push(i);
+  let ch=true;while(ch){ch=false;for(let s=0;s<2;s++){const del=[];
+   for(const i of lst){const p2=b[i-w],p3=b[i-w+1],p4=b[i+1],p5=b[i+w+1],p6=b[i+w],p7=b[i+w-1],p8=b[i-1],p9=b[i-w-1],B=p2+p3+p4+p5+p6+p7+p8+p9;if(B<2||B>6)continue;
+    const A=(!p2&&p3)+(!p3&&p4)+(!p4&&p5)+(!p5&&p6)+(!p6&&p7)+(!p7&&p8)+(!p8&&p9)+(!p9&&p2);if(A!=1)continue;
+    if(s==0){if(p2*p4*p6||p4*p6*p8)continue}else{if(p2*p4*p8||p2*p6*p8)continue}del.push(i)}
+   if(del.length){ch=true;for(const i of del)b[i]=0;lst=lst.filter(i=>b[i])}}}
+  const cnt=i=>b[i-1]+b[i+1]+b[i-w]+b[i+w]+b[i-w-1]+b[i-w+1]+b[i+w-1]+b[i+w+1],scan=()=>{const p=[];for(let i=0;i<n;i++)if(b[i])p.push(i);return p};
+  // 4. trim tiny spurs, then regrow real line ends
+  let pix=scan();const orig=b.slice(),K=Math.max(2,Math.round(4*sc));
+  for(let t=0;t<K;t++){const e=pix.filter(i=>cnt(i)<=1);for(const i of e)b[i]=0;pix=pix.filter(i=>b[i])}
+  for(let t=0;t<K;t++){const add=[],e=pix.filter(i=>cnt(i)==1);for(const i of e)for(const j of NB(i))if(orig[j]&&!b[j]){b[j]=1;add.push(j)}pix=pix.concat(add)}
+  pix=scan();
+  // 5. bridge small gaps: extend each loose end toward a nearby line
+  const G=Math.round(GP*sc);
+  if(G>=2){for(const e of pix.filter(i=>cnt(i)==1)){const tr=[e];let cur=e,prev=-1;
+    for(let k=0;k<8;k++){let nx=-1;for(const j of NB(cur))if(b[j]&&j!=prev&&tr.indexOf(j)<0){nx=j;break}if(nx<0)break;tr.push(nx);prev=cur;cur=nx}
+    if(tr.length<4)continue;const ex=e%w,ey=(e/w)|0,q=tr[tr.length-1],dx0=ex-q%w,dy0=ey-((q/w)|0),dl=Math.hypot(dx0,dy0)||1,ux=dx0/dl,uy=dy0/dl;let best=-1,bd=1e9;
+    for(let yy=Math.max(1,ey-G);yy<=Math.min(h-2,ey+G);yy++)for(let xx=Math.max(1,ex-G);xx<=Math.min(w-2,ex+G);xx++){const j=yy*w+xx;if(!b[j]||tr.indexOf(j)>=0)continue;
+     const ddx=xx-ex,ddy=yy-ey,dd=Math.hypot(ddx,ddy);if(dd<2||dd>G||dd>=bd||(ddx*ux+ddy*uy)/dd<.8)continue;bd=dd;best=j}
+    if(best>=0){const bx=best%w,by=(best/w)|0,N=Math.max(Math.abs(bx-ex),Math.abs(by-ey));for(let t=0;t<=N;t++)b[Math.round(ey+(by-ey)*t/N)*w+Math.round(ex+(bx-ex)*t/N)]=1}}
+   pix=scan()}
+  // 6. redraw as a brand-new image with uniform line weight
+  const Lw=Math.max(1,Math.round(LW*sc)),r0=Math.floor((Lw-1)/2);out=new Uint8Array(n);
+  for(const i of pix){const ux=i%w,uy=(i/w)|0;for(let dy=0;dy<Lw;dy++){const Y=uy+dy-r0;if(Y<0||Y>=h)continue;for(let dx=0;dx<Lw;dx++){const X=ux+dx-r0;if(X>=0&&X<w)out[Y*w+X]=1}}}}
+ for(let i=0;i<n;i++){const o=out[i]?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=o;a[i*4+3]=255}
  x.putImageData(d,0,0)}
-function pPrev(){const k=Math.min(1,600/Math.max(psrc.width,psrc.height)),v=$('#pimg');v.width=Math.round(psrc.width*k);v.height=Math.round(psrc.height*k);const o=mk(v.width,v.height);o.getContext('2d').drawImage(psrc,0,0,o.width,o.height);bw(o);v.getContext('2d').drawImage(o,0,0)}
+function pPrev(){const v=$('#pimg');v.width=psrc.width;v.height=psrc.height;v.getContext('2d').drawImage(psrc,0,0);bw(v)}
 function pFull(){const o=mk(psrc.width,psrc.height);o.getContext('2d').drawImage(psrc,0,0);bw(o);pend.src=o.toDataURL('image/png');pend.pw=o.width;pend.ph=o.height}
 const pat=id=>pats.find(p=>p.id==id)||BP.find(p=>p.id==id),sv=()=>{P.upd=Date.now();return P.bs&&!P.saved?0:put('projects',P)};
 
@@ -294,9 +329,9 @@ async function cropOk(){const o=mk(300,300);drawTile(o.getContext('2d'),300/S);p
 // file inputs
 const ctxNow=()=>cur=='proj'?'proj':'vault';
 fCam.onchange=fUp.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)startCrop(f,ctxNow())};
-pIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const i=await fileImg(f),s=Math.min(1,900/Math.max(i.width,i.height)),c=mk(Math.round(i.width*s),Math.round(i.height*s));
- {const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.drawImage(i,0,0,c.width,c.height)}psrc=mk(c.width,c.height);psrc.getContext('2d').drawImage(c,0,0);$('#pfl').checked=true;$('#psl').checked=true;$('#pbr').value=0;$('#pct').value=1;const n=pats.length+1,p={id:'p'+Date.now(),name:'Pattern '+n,src:'',w:60,h:Math.round(60*c.height/c.width),pw:c.width,ph:c.height};
- pend=p;pPrev();$('#pnm').value=p.name;$('#pinf').value='';$('#pw').value=p.w;$('#ph').value=p.h;$('#padd').classList.add('on')};
+pIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const i=await fileImg(f),s=Math.min(1,1400/Math.max(i.width,i.height)),c=mk(Math.round(i.width*s),Math.round(i.height*s));
+ {const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.drawImage(i,0,0,c.width,c.height)}psrc=mk(c.width,c.height);psrc.getContext('2d').drawImage(c,0,0);$('#pfl').checked=true;$('#psl').checked=true;$('#pbr').value=0;$('#pct').value=1;$('#plw').value=3;$("#pgp").value=14;const n=pats.length+1,p={id:'p'+Date.now(),name:'Pattern '+n,src:'',w:60,h:Math.round(60*c.height/c.width),pw:c.width,ph:c.height};
+ pend=p;pPrev();pReset();$('#pnm').value=p.name;$('#pinf').value='';$('#pw').value=p.w;$('#ph').value=p.h;$('#padd').classList.add('on')};
 
 // actions
 const A={
@@ -308,7 +343,7 @@ const A={
  async exShare(){if(!exFile)return;if(navigator.canShare&&navigator.canShare({files:[exFile]})){try{await navigator.share({files:[exFile]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(exFile);a.download=exFile.name;a.click()}},bs(){go('bs')},exp(){exportPlan()},exX(){$('#ex').classList.remove('on')},
  bsNew(id){const b=pat(id);P={id:'j'+Date.now(),name:'Brainstorm: '+b.name,pid:id,qw:24,qh:24,fids:[],fills:[],scale:1,cols:3,rows:3,bs:1,upd:Date.now()};sub='fab';go('proj')},
  bsSave(){if(!P.bs)return;P.saved=true;if(!projs.includes(P))projs.push(P);sv();$('#bsSave').textContent='Saved ✓'},
- view(id){const pt=id[0]=='p',o=pt?pat(id):fabs[id];if(!o)return;vo={id,o,t:id[0]};$('#vimg').src=o.src;vz.z=1;vz.tx=vz.ty=0;vApply();$('#vnm').value=o.name||'';$('#vinf').value=o.info||'';
+ view(id){const pt=id[0]=='p',o=pt?pat(id):fabs[id];if(!o)return;vo={id,o,t:id[0]};$('#vimg').src=o.src;vReset();$('#vnm').value=o.name||'';$('#vinf').value=o.info||'';
   $('#vs1').value=pt?o.w:o.inches;$('#vs2').value=pt?o.h:'';$('#vs2w').style.display=pt?'':'none';$('#vsl').textContent=pt?'Pattern size':'Real tile size';$('#vw').classList.add('on')},
  vX(){vo=null;$('#vw').classList.remove('on');show(cur)},
  async vDel(){if(!vo||!await ask('Delete this '+(vo.t=='p'?'pattern':'fabric')+'?'))return;const id=vo.id;
@@ -337,13 +372,14 @@ document.addEventListener('input',e=>{const t=e.target;if(!vo||!t.closest('#vw')
  const r=Object.assign({},o);delete r.img;put(p?'patterns':'fabrics',r)});
 rIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!nonEmpty(d))throw 0;
  if(!await ask('Restore this backup? Items with the same ID are replaced; everything else is kept.'))return;await restore(d);await loadAll();note='Backup restored.'}catch(x){note='That file isn’t a valid library backup.'}rHm()};
-let pLt=0;const pLive=()=>{if(pLt)return;pLt=requestAnimationFrame(()=>{pLt=0;if(pend&&psrc)pPrev()})};
-['#pfl','#psl','#pbr','#pct'].forEach(q=>{$(q).oninput=$(q).onchange=pLive});
+let pBusy=false,pDirty=false;const pLive=()=>{if(pBusy){pDirty=true;return}pBusy=true;requestAnimationFrame(()=>setTimeout(()=>{if(pend&&psrc)pPrev();pBusy=false;if(pDirty){pDirty=false;pLive()}},0))};
+['#pfl','#psl','#pbr','#pct','#plw','#pgp'].forEach(q=>{$(q).oninput=$(q).onchange=pLive});
 idb.then(async()=>{const d=await dump();if(!nonEmpty(d)){const b=await bget('latest');if(nonEmpty(b)){await restore(b);note='Library restored from automatic backup.'}}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}loadAll()});
-const vz={z:1,tx:0,ty:0},vimg=$('#vimg'),vbox=$('#vbox');
-const vApply=()=>{if(vz.z<=1.001){vz.z=1;vz.tx=vz.ty=0}vimg.style.transform='translate('+vz.tx+'px,'+vz.ty+'px) scale('+vz.z+')'};
-gest(vbox,(dx,dy)=>{if(vz.z>1){vz.tx+=dx;vz.ty+=dy;vApply()}},(f,X,Y)=>{const nz=Math.min(8,Math.max(1,vz.z*f));f=nz/vz.z;const r=vbox.getBoundingClientRect(),qx=X-r.left-vimg.offsetLeft,qy=Y-r.top-vimg.offsetTop;vz.tx=qx-(qx-vz.tx)*f;vz.ty=qy-(qy-vz.ty)*f;vz.z=nz;vApply()});
+function zbox(box,el){const z={z:1,tx:0,ty:0},ap=()=>{if(z.z<=1.001){z.z=1;z.tx=z.ty=0}el.style.transform='translate('+z.tx+'px,'+z.ty+'px) scale('+z.z+')'};
+ gest(box,(dx,dy)=>{if(z.z>1){z.tx+=dx;z.ty+=dy;ap()}},(f,X,Y)=>{const nz=Math.min(10,Math.max(1,z.z*f));f=nz/z.z;const r=box.getBoundingClientRect(),qx=X-r.left-el.offsetLeft,qy=Y-r.top-el.offsetTop;z.tx=qx-(qx-z.tx)*f;z.ty=qy-(qy-z.ty)*f;z.z=nz;ap()});
+ return()=>{z.z=1;z.tx=z.ty=0;ap()}}
+const vReset=zbox($('#vbox'),$('#vimg')),pReset=zbox($('#pbox'),$('#pimg'));
 let tsx=0,tsy=0;
 document.addEventListener('touchstart',e=>{const t=e.touches[0];tsx=t.clientX;tsy=t.clientY;if(t.clientX<10||t.clientX>innerWidth-10)e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)return;const t=e.touches[0];if(Math.abs(t.clientX-tsx)>Math.abs(t.clientY-tsy)&&!e.target.closest('.strip,input,textarea,canvas,#vbox'))e.preventDefault()},{passive:false});
